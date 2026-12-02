@@ -328,3 +328,9 @@ Record judgement calls here as: date · decision · reason.
 
 - **Cause:** the banner remembered the waiting worker from the moment it first heard of it. If a newer build installed while the app was frozen in the background (an iPhone does this), the remembered worker became redundant and ignores "SKIP_WAITING", so no "controllerchange" ever came and the banner sat on "Updating…" for ever. We release often now, so this became common. Reproduced in `UPD-02` (14-update.spec.ts) with a second staged build the page never hears of.
 - **Fix:** `applyLatestUpdate` (lib/sw-update.ts) looks up the waiting worker at the tap, not from memory, and reloads on the browser's "controllerchange" or, if that never comes, after 6 s anyway; it drops the stored pages first so the reload brings the new version. The banner also re-syncs with what is waiting when the app returns to the foreground. The Settings → About Refresh and the stale-build refresh use the same function. Released as 1.8.1.
+
+## Trip wrap-up leaves Home once it has been opened (2 Dec 2026)
+
+- **Ask:** the "USA wrap-up ready" card stayed on Home for the full 7 days after a trip, even after the wrap-up had been read.
+- **Trigger chosen:** opening the wrap-up counts as reviewing it. When the wrap-up section renders on the trip's Overview, the trip is marked reviewed and the Home card goes; the wrap-up stays on the trip in Trips. There is no "end trip" action in the data model (a trip ends on its end date), so the trigger is the review, not a manual end. The 7-day limit still applies to a wrap-up that is never opened.
+- **Stored on the device, not in the database:** `trips.wrapup.seen` in localStorage (lib/trip-wrapup-seen.ts), keyed by trip id and end date, like the other Home card dismissals (bills prompt, month close). No migration to run. If the end date is edited later, the new wrap-up shows on Home again. Released as 1.8.2.

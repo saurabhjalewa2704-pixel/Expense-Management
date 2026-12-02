@@ -31,6 +31,12 @@ describe("trip numbers (TRIP-07, Appendix A.2)", () => {
     expect(homeTripKind(USA, "2027-03-28")).toBeNull();
     expect(tripClock(USA, "2027-02-25").daysToStart).toBe(9);        // "USA in 9 days"
   });
+  it("TRIP-01 the wrap-up card leaves Home once the wrap-up has been opened; the trip and upcoming cards don't", () => {
+    expect(homeTripKind(USA, "2027-03-21", { wrapupSeen: false })).toBe("wrapup");
+    expect(homeTripKind(USA, "2027-03-21", { wrapupSeen: true })).toBeNull();
+    expect(homeTripKind(USA, "2027-03-12", { wrapupSeen: true })).toBe("now");
+    expect(homeTripKind(USA, "2027-02-25", { wrapupSeen: true })).toBe("upcoming");
+  });
   it("EC-T16 one-day trips hide the daily chart; trips over 60 days chart by week", () => {
     expect(dailyChartMode({ start_on: "2027-03-06", end_on: "2027-03-06" })).toBe("hidden");
     expect(dailyChartMode(USA)).toBe("daily");

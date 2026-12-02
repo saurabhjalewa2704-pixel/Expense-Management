@@ -58,6 +58,22 @@ test.describe("Trip insights, wrap-up and notifications (TRIP-08)", () => {
     await expect(page.getByTestId("trip-label")).toHaveText("Wrap-up");
   });
 
+  test("TRIP-01 once the wrap-up has been opened it leaves Home but stays on the trip", async ({ page }) => {
+    await startTrip(page);
+    await sql(`update trips set end_on = '2027-03-11' where name = 'USA'`);
+    await page.goto("/");
+    const card = page.getByTestId("home-trip-card");
+    await expect(card).toHaveAttribute("data-kind", "wrapup");
+    await card.click();
+    await expect(page.getByTestId("trip-wrapup")).toContainText("£3,561.51");
+    await page.goto("/");
+    await expect(page.getByTestId("hero")).toBeVisible();
+    await expect(page.getByTestId("home-trip-card")).toHaveCount(0);
+    await page.goto("/trips");
+    await page.getByTestId("trip-row").filter({ hasText: "USA" }).click();
+    await expect(page.getByTestId("trip-wrapup")).toContainText("£3,561.51");
+  });
+
   test("the wrap-up push can be switched off in Settings → Reminders", async ({ page, request }) => {
     await startTrip(page);
     await sql(`insert into push_subscriptions (user_id, endpoint, p256dh, auth) select id, 'https://push.test/device-1', 'p', 'a' from auth.users limit 1`);

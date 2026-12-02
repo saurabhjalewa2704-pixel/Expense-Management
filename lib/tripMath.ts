@@ -18,13 +18,16 @@ export function tripClock(t: TripDates, today: ISODate): TripClock {
   return { phase: "during", day, length, daysToStart: 0, daysSinceEnd: 0, daysLeftInclToday: length - day + 1 };
 }
 
-/** What shows on Home (TRIP-01): during the trip, up to 14 days before it starts, and for 7 days after it ends. */
+/**
+ * What shows on Home (TRIP-01): during the trip, up to 14 days before it starts, and for 7 days after it ends,
+ * unless the wrap-up has already been opened (it stays on the trip in Trips).
+ */
 export type HomeTripKind = "now" | "upcoming" | "wrapup" | null;
-export function homeTripKind(t: TripDates, today: ISODate): HomeTripKind {
+export function homeTripKind(t: TripDates, today: ISODate, opts: { wrapupSeen?: boolean } = {}): HomeTripKind {
   const c = tripClock(t, today);
   if (c.phase === "during") return "now";
   if (c.phase === "before" && c.daysToStart <= 14) return "upcoming";
-  if (c.phase === "after" && c.daysSinceEnd <= 7) return "wrapup";
+  if (c.phase === "after" && c.daysSinceEnd <= 7 && !opts.wrapupSeen) return "wrapup";
   return null;
 }
 

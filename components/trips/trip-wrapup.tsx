@@ -1,8 +1,10 @@
 "use client";
+import { useEffect } from "react";
 import { diffDays, formatShort, type ISODate } from "@/lib/dates";
 import { formatGBP } from "@/lib/money";
 import { useTripByCategory, useTripByDay, useTripsOverview } from "@/lib/queries/hooks";
 import { roundDiv, tripClock, tripFigures } from "@/lib/tripMath";
+import { markWrapupSeen } from "@/lib/trip-wrapup-seen";
 import type { Trip, TripSummary } from "@/lib/types";
 
 /** TRIP-08: the wrap-up at the top of a finished trip: total, a day, against budget, top three categories, cheapest and priciest day, and the other trips. */
@@ -11,7 +13,10 @@ export function TripWrapUp({ trip, summary, today }: { trip: Trip; summary: Trip
   const days = useTripByDay(trip.id).data;
   const overview = useTripsOverview(today).data;
   const c = tripClock(trip, today);
-  if (c.phase !== "after" || c.daysSinceEnd < 1 || !summary) return null;
+  const shown = c.phase === "after" && c.daysSinceEnd >= 1 && !!summary;
+  // Opening the wrap-up counts as reviewing it: the "wrap-up ready" card then leaves Home.
+  useEffect(() => { if (shown) markWrapupSeen(trip); }, [shown, trip.id, trip.end_on]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!shown || !summary) return null;
   const figs = tripFigures(trip, trip.budget_pence, summary.booked_pence, summary.on_trip_pence, today);
   const spentDays = (days ?? []).filter((d) => d.total_pence > 0);
   const priciest = [...spentDays].sort((a, b) => b.total_pence - a.total_pence)[0];
