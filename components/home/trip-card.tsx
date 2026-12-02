@@ -1,23 +1,29 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { formatGBP } from "@/lib/money";
 import { UI } from "@/lib/icons";
 import { useToday, useTripStops, useTrips, useTripsOverview } from "@/lib/queries/hooks";
 import { homeTripKind, tripClock, tripFigures } from "@/lib/tripMath";
 import { plural, stopOn } from "@/components/trips/shared";
+import { isWrapupSeen, readWrapupSeen, type WrapupSeen } from "@/lib/trip-wrapup-seen";
 
 /**
  * TRIP-01: between the hero and the pace card. During a trip: day N of M, the stop, what is left to spend today and spent vs budget.
- * Up to 14 days before: "USA in 9 days" (with "Add bookings" until one is attached). For 7 days after: "USA wrap-up ready". Otherwise hidden.
+ * Up to 14 days before: "USA in 9 days" (with "Add bookings" until one is attached). For 7 days after: "USA wrap-up ready",
+ * until the wrap-up has been opened on the trip. Otherwise hidden.
  */
 export function TripCard() {
   const today = useToday();
   const trips = useTrips().data;
   const stops = useTripStops().data;
   const overview = useTripsOverview(today).data;
+  // null until read on the device, so a reviewed wrap-up never flashes up on load
+  const [seen, setSeen] = useState<WrapupSeen | null>(null);
+  useEffect(() => { setSeen(readWrapupSeen()); }, []);
   if (!trips) return null;
   const rank = { now: 0, upcoming: 1, wrapup: 2 } as const;
-  const shown = trips.map((t) => ({ t, kind: homeTripKind(t, today) })).filter((x): x is { t: typeof x.t; kind: "now" | "upcoming" | "wrapup" } => !!x.kind)
+  const shown = trips.map((t) => ({ t, kind: homeTripKind(t, today, { wrapupSeen: seen === null || isWrapupSeen(seen, t) }) })).filter((x): x is { t: typeof x.t; kind: "now" | "upcoming" | "wrapup" } => !!x.kind)
     .sort((a, b) => rank[a.kind] - rank[b.kind] || a.t.start_on.localeCompare(b.t.start_on))[0];
   if (!shown) return null;
   const { t, kind } = shown;
